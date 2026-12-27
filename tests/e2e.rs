@@ -2,9 +2,13 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use bankai_cli::{Application, ApplicationPorts, Cli};
+use bankai_cli::{Application, Cli};
 use bankai_core::{Bump, Package, Project};
 use clap::Parser;
+
+mod fakes;
+
+use fakes::{BumpDryRunFake, MixedVersionFake, PublishDryRunFake, ReleaseFake};
 
 fn project(version: &str) -> Project {
     Project::new(
@@ -39,179 +43,6 @@ fn mixed_version_project() -> Project {
             },
         ],
     )
-}
-
-struct BumpDryRunFake {
-    project: Project,
-    bumped: Rc<RefCell<Vec<(String, Bump)>>>,
-    updates: Rc<RefCell<Vec<String>>>,
-    publishes: Rc<RefCell<Vec<bool>>>,
-}
-
-impl ApplicationPorts for BumpDryRunFake {
-    fn find_manifest(&self, _start: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-        Ok(PathBuf::from("Cargo.toml"))
-    }
-
-    fn discover_project(&self, _manifest: &Path) -> Result<Project, Box<dyn std::error::Error>> {
-        Ok(self.project.clone())
-    }
-
-    fn validate_version(&self, _version: &str) -> Result<(), Box<dyn std::error::Error>> {
-        Ok(())
-    }
-
-    fn bump_version(
-        &self,
-        current: &str,
-        bump: Bump,
-    ) -> Result<String, Box<dyn std::error::Error>> {
-        self.bumped.borrow_mut().push((current.to_owned(), bump));
-        Ok("1.1.0".to_owned())
-    }
-
-    fn update_project_versions(
-        &self,
-        _project: &Project,
-        target: &str,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        self.updates.borrow_mut().push(target.to_owned());
-        Ok(())
-    }
-
-    fn publish(&self, _project: &Project, dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
-        self.publishes.borrow_mut().push(dry_run);
-        Ok(())
-    }
-}
-
-struct ReleaseFake {
-    projects: RefCell<Vec<Project>>,
-    updates: Rc<RefCell<Vec<String>>>,
-    publishes: Rc<RefCell<Vec<(String, bool)>>>,
-}
-
-impl ApplicationPorts for ReleaseFake {
-    fn find_manifest(&self, _start: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-        Ok(PathBuf::from("Cargo.toml"))
-    }
-
-    fn discover_project(&self, _manifest: &Path) -> Result<Project, Box<dyn std::error::Error>> {
-        Ok(self.projects.borrow_mut().remove(0))
-    }
-
-    fn validate_version(&self, _version: &str) -> Result<(), Box<dyn std::error::Error>> {
-        Ok(())
-    }
-
-    fn bump_version(
-        &self,
-        _current: &str,
-        _bump: Bump,
-    ) -> Result<String, Box<dyn std::error::Error>> {
-        Err("release scenario should use the explicit version".into())
-    }
-
-    fn update_project_versions(
-        &self,
-        _project: &Project,
-        target: &str,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        self.updates.borrow_mut().push(target.to_owned());
-        Ok(())
-    }
-
-    fn publish(&self, project: &Project, dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
-        self.publishes
-            .borrow_mut()
-            .push((project.packages()[0].version.clone(), dry_run));
-        Ok(())
-    }
-}
-
-struct PublishDryRunFake {
-    project: Project,
-    publishes: Rc<RefCell<Vec<(String, bool)>>>,
-}
-
-impl ApplicationPorts for PublishDryRunFake {
-    fn find_manifest(&self, _start: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-        Ok(PathBuf::from("Cargo.toml"))
-    }
-
-    fn discover_project(&self, _manifest: &Path) -> Result<Project, Box<dyn std::error::Error>> {
-        Ok(self.project.clone())
-    }
-
-    fn validate_version(&self, _version: &str) -> Result<(), Box<dyn std::error::Error>> {
-        Ok(())
-    }
-
-    fn bump_version(
-        &self,
-        _current: &str,
-        _bump: Bump,
-    ) -> Result<String, Box<dyn std::error::Error>> {
-        Err("publish scenario should not bump a version".into())
-    }
-
-    fn update_project_versions(
-        &self,
-        _project: &Project,
-        _target: &str,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        Err("publish scenario should not update versions".into())
-    }
-
-    fn publish(&self, project: &Project, dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
-        self.publishes
-            .borrow_mut()
-            .push((project.packages()[0].name.clone(), dry_run));
-        Ok(())
-    }
-}
-struct MixedVersionFake {
-    project: Project,
-    bumped: Rc<RefCell<Vec<(String, Bump)>>>,
-    updates: Rc<RefCell<Vec<String>>>,
-    publishes: Rc<RefCell<Vec<bool>>>,
-}
-
-impl ApplicationPorts for MixedVersionFake {
-    fn find_manifest(&self, _start: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-        Ok(PathBuf::from("Cargo.toml"))
-    }
-
-    fn discover_project(&self, _manifest: &Path) -> Result<Project, Box<dyn std::error::Error>> {
-        Ok(self.project.clone())
-    }
-
-    fn validate_version(&self, _version: &str) -> Result<(), Box<dyn std::error::Error>> {
-        Ok(())
-    }
-
-    fn bump_version(
-        &self,
-        current: &str,
-        bump: Bump,
-    ) -> Result<String, Box<dyn std::error::Error>> {
-        self.bumped.borrow_mut().push((current.to_owned(), bump));
-        Ok("2.0.0".to_owned())
-    }
-
-    fn update_project_versions(
-        &self,
-        _project: &Project,
-        target: &str,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        self.updates.borrow_mut().push(target.to_owned());
-        Ok(())
-    }
-
-    fn publish(&self, _project: &Project, dry_run: bool) -> Result<(), Box<dyn std::error::Error>> {
-        self.publishes.borrow_mut().push(dry_run);
-        Ok(())
-    }
 }
 
 #[test]

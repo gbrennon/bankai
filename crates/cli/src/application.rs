@@ -1,66 +1,19 @@
 use std::error::Error;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use bankai_core::{Bump, Project, ProjectError};
-use bankai_infrastructure as infrastructure;
+use bankai_core::{ApplicationPort, Project, ProjectError};
 use clap::Parser;
 
-use crate::parser::{BumpLevel, Cli, Command};
-
-pub trait ApplicationPorts {
-    fn find_manifest(&self, start: &Path) -> Result<PathBuf, Box<dyn Error>>;
-    fn discover_project(&self, manifest: &Path) -> Result<Project, Box<dyn Error>>;
-    fn validate_version(&self, version: &str) -> Result<(), Box<dyn Error>>;
-    fn bump_version(&self, current: &str, bump: Bump) -> Result<String, Box<dyn Error>>;
-    fn update_project_versions(
-        &self,
-        project: &Project,
-        target_version: &str,
-    ) -> Result<(), Box<dyn Error>>;
-    fn publish(&self, project: &Project, dry_run: bool) -> Result<(), Box<dyn Error>>;
-}
-
-#[derive(Debug, Default)]
-pub struct InfrastructurePorts;
-
-impl ApplicationPorts for InfrastructurePorts {
-    fn find_manifest(&self, start: &Path) -> Result<PathBuf, Box<dyn Error>> {
-        Ok(infrastructure::find_manifest(start)?)
-    }
-
-    fn discover_project(&self, manifest: &Path) -> Result<Project, Box<dyn Error>> {
-        Ok(infrastructure::discover_project(manifest)?)
-    }
-
-    fn validate_version(&self, version: &str) -> Result<(), Box<dyn Error>> {
-        infrastructure::validate_version(version)
-    }
-
-    fn bump_version(&self, current: &str, bump: Bump) -> Result<String, Box<dyn Error>> {
-        Ok(infrastructure::bump_version(current, bump)?)
-    }
-
-    fn update_project_versions(
-        &self,
-        project: &Project,
-        target_version: &str,
-    ) -> Result<(), Box<dyn Error>> {
-        Ok(infrastructure::update_project_versions(
-            project,
-            target_version,
-        )?)
-    }
-
-    fn publish(&self, project: &Project, dry_run: bool) -> Result<(), Box<dyn Error>> {
-        infrastructure::publish(project, dry_run)
-    }
-}
+use crate::bump_level::BumpLevel;
+use crate::cli::Cli;
+use crate::command::Command;
+use crate::infrastructure_adapter::InfrastructureAdapter;
 
 pub struct Application<P> {
     ports: P,
 }
 
-impl<P: ApplicationPorts> Application<P> {
+impl<P: ApplicationPort> Application<P> {
     pub fn new(ports: P) -> Self {
         Self { ports }
     }
@@ -170,15 +123,16 @@ impl<P: ApplicationPorts> Application<P> {
 pub fn run() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
     let cwd = std::env::current_dir()?;
-    Application::new(InfrastructurePorts).run(cli, &cwd)
+    Application::new(InfrastructureAdapter).run(cli, &cwd)
 }
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
 
     use bankai_core::{Package, Project};
 
-    use super::{Application, InfrastructurePorts};
+    use super::{Application, InfrastructureAdapter};
 
     #[test]
     fn preserves_explicit_version_at_patch_numeric_limit() {
@@ -195,7 +149,7 @@ mod tests {
         );
 
         assert_eq!(
-            Application::new(InfrastructurePorts)
+            Application::new(InfrastructureAdapter)
                 .target_version(&project, None, Some(version.clone()))
                 .unwrap(),
             version

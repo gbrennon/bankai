@@ -1,0 +1,31 @@
+rules:
+  - id: rust-public-port-trait-suffix
+    languages:
+      - rust
+    message: Public port traits must end with Port.
+    severity: WARNING
+    paths:
+      include:
+        - /src/**/*.rs
+        - /crates/**/src/**/*.rs
+        - /tests/**/*.rs
+    patterns:
+      - pattern: pub trait $NAME { ... }
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: '^(?!.*Port$).+'
+
+  - id: rust-public-port-trait-file-suffix
+    languages:
+      - rust
+    message: Public port traits must be declared in a file ending with _port.rs.
+    severity: WARNING
+    paths:
+      include:
+        - /src/**/*.rs
+        - /crates/**/src/**/*.rs
+        - /tests/**/*.rs
+      exclude:
+        - '**/*_port.rs'
+    patterns:
+      - pattern: pub trait $NAME { ... }
