@@ -1,0 +1,69 @@
+rules:
+  - id: rust-port-file-concrete-struct
+    languages:
+      - rust
+    message: Port files must contain contracts only, not concrete structs.
+    severity: WARNING
+    paths:
+      include:
+        - '**/*_port.rs'
+    patterns:
+      - pattern-either:
+          - pattern: struct $NAME { ... }
+          - pattern: pub struct $NAME { ... }
+          - pattern: struct $NAME;
+          - pattern: pub struct $NAME;
+
+  - id: rust-port-file-concrete-enum
+    languages:
+      - rust
+    message: Port files must contain contracts only, not concrete enums.
+    severity: WARNING
+    paths:
+      include:
+        - '**/*_port.rs'
+    patterns:
+      - pattern-either:
+          - pattern: enum $NAME { $...VARIANTS }
+          - pattern: pub enum $NAME { $...VARIANTS }
+
+  - id: rust-port-file-implementation
+    languages:
+      - rust
+    message: Port files must contain contracts only, not implementation blocks.
+    severity: WARNING
+    paths:
+      include:
+        - '**/*_port.rs'
+    patterns:
+      - pattern-either:
+          - pattern: impl $TYPE { ... }
+          - pattern: impl $TRAIT for $TYPE { ... }
+
+  - id: rust-port-file-function-body
+    languages:
+      - rust
+    message: Port files must contain abstract method signatures, not free-function bodies.
+    severity: WARNING
+    paths:
+      include:
+        - '**/*_port.rs'
+    patterns:
+      - pattern-either:
+          - pattern: fn $NAME(...) { ... }
+          - pattern: pub fn $NAME(...) { ... }
+
+  - id: rust-public-trait-outside-port-file
+    languages:
+      - rust
+    message: Public port traits belong in files ending with _port.rs.
+    severity: WARNING
+    paths:
+      include:
+        - /src/**/*.rs
+        - /crates/**/src/**/*.rs
+        - /tests/**/*.rs
+      exclude:
+        - '**/*_port.rs'
+    patterns:
+      - pattern: pub trait $NAME { ... }
