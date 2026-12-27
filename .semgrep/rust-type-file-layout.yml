@@ -1,0 +1,13 @@
+rules:
+  - id: rust-multiple-top-level-types
+    languages:
+      - generic
+    message: Keep each top-level Rust struct, trait, or enum in its own file.
+    severity: WARNING
+    paths:
+      include:
+        - /src/**/*.rs
+        - /crates/**/src/**/*.rs
+        - /tests/**/*.rs
+    patterns:
+      - pattern-regex: '(?ms)^(?:pub\\s+)?(?:struct|trait|enum)\\s+\\w+.*?^(?:pub\\s+)?(?:struct|trait|enum)\\s+\\w+'
