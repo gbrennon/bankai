@@ -1,7 +1,10 @@
 use std::error::Error;
 use std::path::Path;
 
-use bankai_core::{ApplicationPort, Project, ProjectError};
+use bankai_core::{
+    CratePublisherPort, ManifestReaderPort, Project, ProjectDiscoveryPort, ProjectError,
+    ProjectMetadataUpdaterPort, VersionPort,
+};
 use clap::Parser;
 
 use crate::bump_level::BumpLevel;
@@ -13,7 +16,14 @@ pub struct Application<P> {
     ports: P,
 }
 
-impl<P: ApplicationPort> Application<P> {
+impl<P> Application<P>
+where
+    P: CratePublisherPort
+        + ManifestReaderPort
+        + ProjectDiscoveryPort
+        + ProjectMetadataUpdaterPort
+        + VersionPort,
+{
     pub fn new(ports: P) -> Self {
         Self { ports }
     }
