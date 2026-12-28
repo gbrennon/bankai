@@ -1,9 +1,10 @@
 [package]
 name = "bankai"
-version = "0.1.0"
-edition = "2024"
-description = "Manage versions and crates.io releases for Cargo projects."
-license = "MIT OR Apache-2.0"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "bnk"
@@ -19,3 +20,10 @@ clap = { version = "4.5", features = ["derive"] }
 [workspace]
 members = ["crates/cli", "crates/core", "crates/infrastructure"]
 resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+description = "Manage versions and crates.io releases for Cargo projects."
+license = "MIT OR Apache-2.0"
+repository = "https://codeberg.org/gbrennon/bankai"
