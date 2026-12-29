@@ -2,9 +2,23 @@
 
 A small Rust CLI for versioning and publishing Cargo projects.
 
+## Installation
+
+Install the published CLI from crates.io:
+
+```bash
+cargo install bankai
+```
+
+To install the current local checkout instead, run:
+
+```bash
+cargo install --path .
+```
+
 ## Quick start
 
-Install from this repository with `cargo install --path .`, then run from a crate or workspace:
+After installation, run from a crate or workspace:
 
 ```bash
 bnk bump patch
